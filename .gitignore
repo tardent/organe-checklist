@@ -1,0 +1,16 @@
+# Generated files
+organe_generated.py
+organe_items.db
+
+# Python junk
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+env/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
