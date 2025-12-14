@@ -1,2 +1,2 @@
 # organe-checklist
-Indivicual Tardoc Organ Checklist Creator
+Individual Tardoc Organ Checklist Creator
