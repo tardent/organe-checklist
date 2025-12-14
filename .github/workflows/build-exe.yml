@@ -1,4 +1,4 @@
-name: Build generate_organe_py.exe (Windows)
+name: Build create_organ_table.exe (Windows)
 
 on:
   push:
@@ -30,10 +30,10 @@ jobs:
       - name: Stage artifact
         run: |
           mkdir dist_bundle
-          copy dist\organe_generate.exe dist_bundle\
+          copy dist\create_organ_table.exe dist_bundle\
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: create_organ_table-windows
-          path: dist/create_organ_table.exe
+          path: dist_bundle
