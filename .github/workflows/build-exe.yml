@@ -25,7 +25,7 @@ jobs:
 
       - name: Build EXE
         run: |
-          pyinstaller --noconfirm --onefile --name organe_generate organe_generated.py
+          pyinstaller --noconfirm --onefile --name create_organ_table create_organ_table.py
 
       - name: Stage artifact
         run: |
