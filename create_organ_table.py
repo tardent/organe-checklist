@@ -1,17 +1,15 @@
-# creates a sqlite database using the users excel file
-# is called automatically
+# creates organe_generated.py from the sqlite DB
 
 import sqlite3
 from pathlib import Path
+import sys
 
 def load_organe_from_db(db_path: str) -> dict:
     ORGANE = {}
-
     db_path = Path(db_path).resolve()
 
-    with sqlite3.connect(db_path) as conn:
+    with sqlite3.connect(str(db_path)) as conn:
         conn.execute("PRAGMA foreign_keys = ON;")
-
         rows = conn.execute("""
             SELECT
                 o.organ,
@@ -25,37 +23,45 @@ def load_organe_from_db(db_path: str) -> dict:
         """).fetchall()
 
     for organ, kuerzel, item_order, text in rows:
-        if organ not in ORGANE:
-            ORGANE[organ] = {
-                "kuerzel": kuerzel,
-                "items": {}
-            }
-
+        ORGANE.setdefault(organ, {"kuerzel": kuerzel, "items": {}})
         ORGANE[organ]["items"][int(item_order)] = text
 
     return ORGANE
 
 def write_organe_py(organe: dict, output_path: str):
-    from pathlib import Path
-
     path = Path(output_path).resolve()
-
     with path.open("w", encoding="utf-8") as f:
         f.write("# Auto-generated file — do not edit manually\n\n")
         f.write("ORGANE = {\n")
-
         for organ, data in organe.items():
             f.write(f'    "{organ}": {{\n')
             f.write(f'        "kuerzel": "{data["kuerzel"]}",\n')
-            f.write("        \"items\": {\n")
-
+            f.write('        "items": {\n')
             for k, v in sorted(data["items"].items()):
                 f.write(f"            {k}: {v!r},\n")
-
             f.write("        },\n")
             f.write("    },\n")
-
         f.write("}\n")
 
-ORGANE = load_organe_from_db("organe_items.db")
-write_organe_py(ORGANE, "organe_generated.py")
+def generate_organe_py(db_path: str = "organe_items.db",
+                       out_path: str = "organe_generated.py") -> None:
+    organe = load_organe_from_db(db_path)
+    write_organe_py(organe, out_path)
+
+def main() -> int:
+    db_path = Path("organe_items.db").resolve()
+    if not db_path.exists():
+        print("ERROR: DB not found:", db_path)
+        print("Run the builder first to create organe_items.db")
+        return 2
+
+    try:
+        generate_organe_py(str(db_path), "organe_generated.py")
+        print("OK: wrote", Path("organe_generated.py").resolve())
+        return 0
+    except Exception as e:
+        print("ERROR:", e)
+        return 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
