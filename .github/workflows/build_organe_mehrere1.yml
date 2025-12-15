@@ -1,0 +1,36 @@
+name: Build organe_mehreres.exe (Windows)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pandas openpyxl
+      - name: Build EXE
+        run: |
+          pyinstaller --noconfirm --onefile --name organe_mehrere1 organe_mehrere1.py
+      - name: Stage artifact
+        run: |
+          mkdir dist_bundle
+          copy dist\organe_mehrere1.exe dist_bundle\
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eigener_status-windows
+          path: dist_bundle
