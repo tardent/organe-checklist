@@ -8,7 +8,6 @@
 import pandas as pd
 import sqlite3
 from pathlib import Path
-from create_organ_table import ORGANE
 
 excel_path = r"./organe_items.xlsx"
 db_path = r"./organe_items.db"
@@ -89,7 +88,13 @@ def rebuild_db_from_excel(excel_path: str, db_path: str):
 
         conn.commit()
 
+from create_organ_table import load_organe_from_db
+
 if __name__ == "__main__":
     rebuild_db_from_excel(excel_path, db_path)
+
+    ORGANE = load_organe_from_db(db_path)  # <-- after build
+
     p = Path(db_path).resolve()
     print("DB exists:", p.exists(), "size:", p.stat().st_size if p.exists() else None)
+    print("Loaded organs:", list(ORGANE.keys()))
