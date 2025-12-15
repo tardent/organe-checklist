@@ -12,7 +12,8 @@
 
 
 import pyperclip
-from organe_generated import ORGANE
+from create_organ_table import load_organe_from_db
+ORGANE = load_organe_from_db("./organe_items.db")
 
 
 def waehle_organe():
