@@ -8,7 +8,11 @@ The new version is much more pythonic, will update this version also as I go alo
 
 
 HOW TO USE:
-run organe_mehrere.py to get it running.
+1. edit the organe_items.xlsx to your liking
+
+2. run eigener_status.py when using for the first time or after you update the .xlsx file
+
+3. run organe_mehrere.py to get it running.
 
 It is very important that organe_items.xlsx is formatted correctly. There are 2 sheets: 'items' and 'organs'
 To add an organ, add it in the 'organs' table with its corresponding abbreviation 'kuerzel'. Make sure that you don't have the same kuerzel for multiple organs.
