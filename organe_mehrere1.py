@@ -21,16 +21,38 @@
 
 
 import pyperclip
+from config import DB_PATH, HEADER_KUERZEL
 from create_organ_table import load_organe_from_db
-ORGANE = load_organe_from_db("./organe_items.db")
 
+
+# ------------------ CONFIG ------------------
+
+
+ORGANE = load_organe_from_db(DB_PATH)
+
+# ------------------ DATA MODEL ------------------
+# TODO
+
+
+# ------------------ INPUT HELPERS ------------------
+#TODO
+
+# ------------------ CSV READING ------------------
+
+# actually DB reading but keep for now to sync files
+# TODO
+
+# ------------------ UI PRINTING ------------------
+# TODO
+
+# ------------------ MAIN WORKFLOW ------------------
 
 def waehle_organe():
     """User wählt, welche Organe untersucht wurden (per Kürzel)."""
     print("Verfügbare Organe:")
     kuerzel_map = {}
     for name, data in ORGANE.items():
-        kuerzel = data.get("kuerzel", "").lower()
+        kuerzel = data.get(HEADER_KUERZEL, "").lower()
         if kuerzel:
             print(f"  {kuerzel}: {name}")
             kuerzel_map[kuerzel] = name
@@ -124,6 +146,7 @@ def main():
         items = data["items"]
 
         # Für Augen und Ohren: immer rechts + links separat dokumentieren
+        # TODO: add bilateral column to db like in Tardoc csv file so that it's not hardcoded
         if organ_name in ("Augen", "Ohren", "Gelenke"):
             for seite in ("rechts", "links"):
                 label = f"{organ_name} {seite}"
