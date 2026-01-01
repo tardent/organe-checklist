@@ -22,7 +22,7 @@
 
 import pyperclip
 from config import DB_PATH, HEADER_KUERZEL
-from create_organ_table import load_organe_from_db
+from eigener_status import load_organe_from_db
 
 
 # ------------------ CONFIG ------------------

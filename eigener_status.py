@@ -8,13 +8,12 @@
 import pandas as pd
 import sqlite3
 from pathlib import Path
+from config import DB_PATH, XLSX_PATH
 
-excel_path = r"./organe_items.xlsx"
-db_path = r"./organe_items.db"
 
-def rebuild_db_from_excel(excel_path: str, db_path: str):
-    organs = pd.read_excel(excel_path, sheet_name="organs")
-    items  = pd.read_excel(excel_path, sheet_name="items")
+def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
+    organs = pd.read_excel(XLSX_PATH, sheet_name="organs")
+    items  = pd.read_excel(XLSX_PATH, sheet_name="items")
 
     organs.columns = [c.lower().strip() for c in organs.columns]
     items.columns  = [c.lower().strip() for c in items.columns]
@@ -45,7 +44,9 @@ def rebuild_db_from_excel(excel_path: str, db_path: str):
     items["organ"] = items["organ"].astype(str).str.strip()
     items["text"] = items["text"].astype(str).str.strip()
     items["item_order"] = pd.to_numeric(items["item_order"], errors="raise").astype(int)
+    items["bilateral"] = pd.to_numeric(items["bilateral"].fillna(1), errors="raise").astype(int)
     items["active"] = pd.to_numeric(items["active"].fillna(1), errors="raise").astype(int)
+
 
     # Enforce: every item.organ must exist in organs.organ
     unknown = sorted(set(items["organ"]) - set(organs["organ"]))
@@ -68,6 +69,7 @@ def rebuild_db_from_excel(excel_path: str, db_path: str):
           organ TEXT NOT NULL,
           item_order INTEGER NOT NULL,
           text TEXT NOT NULL,
+          bilateral INTEGER NOT NULL DEFAULT 0,
           active INTEGER NOT NULL DEFAULT 1,
           FOREIGN KEY (organ) REFERENCES organs(organ) ON UPDATE RESTRICT ON DELETE RESTRICT,
           UNIQUE (organ, item_order)
@@ -82,19 +84,42 @@ def rebuild_db_from_excel(excel_path: str, db_path: str):
 
         # insert items
         conn.executemany(
-            "INSERT INTO organ_items (organ, item_order, text, active) VALUES (?, ?, ?, ?)",
-            items[["organ", "item_order", "text", "active"]].itertuples(index=False, name=None),
+            "INSERT INTO organ_items (organ, item_order, text, bilateral, active) VALUES (?, ?, ?, ?, ?)",
+            items[["organ", "item_order", "text", "bilateral", "active"]].itertuples(index=False, name=None),
         )
 
         conn.commit()
 
-from create_organ_table import load_organe_from_db
+def load_organe_from_db(db_path: str) -> dict:
+    ORGANE = {}
+    db_path = Path(db_path).resolve()
+
+    with sqlite3.connect(str(db_path)) as conn:
+        conn.execute("PRAGMA foreign_keys = ON;")
+        rows = conn.execute("""
+            SELECT
+                o.organ,
+                o.kuerzel,
+                i.item_order,
+                i.text,
+                i.bilateral
+            FROM organs o
+            JOIN organ_items i ON i.organ = o.organ
+            WHERE i.active = 1
+            ORDER BY o.organ, i.item_order
+        """).fetchall()
+
+    for organ, kuerzel, item_order, text, bilateral in rows:
+        ORGANE.setdefault(organ, {"kuerzel": kuerzel, "items": {}})
+        ORGANE[organ]["items"][int(item_order)] = text
+
+    return ORGANE
 
 if __name__ == "__main__":
-    rebuild_db_from_excel(excel_path, db_path)
+    rebuild_db_from_excel(XLSX_PATH, DB_PATH)
 
-    ORGANE = load_organe_from_db(db_path)  # <-- after build
+    ORGANE = load_organe_from_db(DB_PATH)
 
-    p = Path(db_path).resolve()
+    p = Path(DB_PATH).resolve()
     print("DB exists:", p.exists(), "size:", p.stat().st_size if p.exists() else None)
     print("Loaded organs:", list(ORGANE.keys()))

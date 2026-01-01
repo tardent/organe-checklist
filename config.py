@@ -3,6 +3,7 @@
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "organe_items.db"
+XLSX_PATH = BASE_DIR / "organe_items.xlsx"
 
 
 HEADER_KUERZEL = "kuerzel"
