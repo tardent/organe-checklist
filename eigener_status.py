@@ -26,6 +26,7 @@ def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
 
     organs["organ"] = organs["organ"].astype(str).str.strip()
     organs["kuerzel"] = organs["kuerzel"].astype(str).str.strip()
+    organs["bilateral"] = organs["bilateral"].astype(str).str.strip()
 
     if organs["organ"].duplicated().any():
         raise ValueError("Duplicate organ in 'organs' sheet.")
@@ -44,7 +45,6 @@ def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
     items["organ"] = items["organ"].astype(str).str.strip()
     items["text"] = items["text"].astype(str).str.strip()
     items["item_order"] = pd.to_numeric(items["item_order"], errors="raise").astype(int)
-    items["bilateral"] = pd.to_numeric(items["bilateral"].fillna(1), errors="raise").astype(int)
     items["active"] = pd.to_numeric(items["active"].fillna(1), errors="raise").astype(int)
 
 
@@ -61,7 +61,8 @@ def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
 
         CREATE TABLE organs (
           organ   TEXT PRIMARY KEY,
-          kuerzel TEXT NOT NULL UNIQUE
+          kuerzel TEXT NOT NULL UNIQUE,
+          bilateral INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE TABLE organ_items (
@@ -69,7 +70,6 @@ def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
           organ TEXT NOT NULL,
           item_order INTEGER NOT NULL,
           text TEXT NOT NULL,
-          bilateral INTEGER NOT NULL DEFAULT 0,
           active INTEGER NOT NULL DEFAULT 1,
           FOREIGN KEY (organ) REFERENCES organs(organ) ON UPDATE RESTRICT ON DELETE RESTRICT,
           UNIQUE (organ, item_order)
@@ -78,14 +78,14 @@ def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
 
         # insert organs
         conn.executemany(
-            "INSERT INTO organs (organ, kuerzel) VALUES (?, ?)",
-            organs[["organ", "kuerzel"]].itertuples(index=False, name=None),
+            "INSERT INTO organs (organ, kuerzel, bilateral) VALUES (?, ?, ?)",
+            organs[["organ", "kuerzel", "bilateral"]].itertuples(index=False, name=None),
         )
 
         # insert items
         conn.executemany(
-            "INSERT INTO organ_items (organ, item_order, text, bilateral, active) VALUES (?, ?, ?, ?, ?)",
-            items[["organ", "item_order", "text", "bilateral", "active"]].itertuples(index=False, name=None),
+            "INSERT INTO organ_items (organ, item_order, text, active) VALUES (?, ?, ?, ?)",
+            items[["organ", "item_order", "text", "active"]].itertuples(index=False, name=None),
         )
 
         conn.commit()
@@ -102,7 +102,7 @@ def load_organe_from_db(db_path: str) -> dict:
                 o.kuerzel,
                 i.item_order,
                 i.text,
-                i.bilateral
+                o.bilateral
             FROM organs o
             JOIN organ_items i ON i.organ = o.organ
             WHERE i.active = 1
@@ -114,6 +114,11 @@ def load_organe_from_db(db_path: str) -> dict:
         ORGANE[organ]["items"][int(item_order)] = text
 
     return ORGANE
+
+def load_bilateral_flags(conn) -> set[str]:
+    with sqlite3.connect(DB_PATH) as conn:
+        cur = conn.execute("SELECT organ FROM organs WHERE bilateral = 1")
+        return {row[0] for row in cur.fetchall()}
 
 if __name__ == "__main__":
     rebuild_db_from_excel(XLSX_PATH, DB_PATH)

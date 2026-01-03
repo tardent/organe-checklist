@@ -22,7 +22,7 @@
 
 import pyperclip
 from config import DB_PATH, HEADER_KUERZEL
-from eigener_status import load_organe_from_db
+from eigener_status import load_organe_from_db, load_bilateral_flags
 
 
 # ------------------ CONFIG ------------------
@@ -141,13 +141,12 @@ def main():
     alle_auff = []   # Liste von (Organ-Label, Text)
     alle_norm = []   # Liste von (Organ-Label, Text)
 
+    bilateral_organs = load_bilateral_flags(DB_PATH)
     for organ_name in gewaehlte_organe:
         data = ORGANE[organ_name]
         items = data["items"]
 
-        # Für Augen und Ohren: immer rechts + links separat dokumentieren
-        # TODO: add bilateral column to db like in Tardoc csv file so that it's not hardcoded
-        if organ_name in ("Augen", "Ohren", "Gelenke"):
+        if organ_name in bilateral_organs:
             for seite in ("rechts", "links"):
                 label = f"{organ_name} {seite}"
                 auff_liste, norm_liste = bearbeite_organ(organ_name, items, seite=seite)
