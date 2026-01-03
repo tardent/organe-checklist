@@ -1,8 +1,22 @@
 # This program let's you create your own TARDOC conform status
-# You create a file called "organe_items.xlsx" containg 2 sheets: "items" and "organs"
-# The xlsx file needs to be formatted in the right way:
-#   - sheet "items" contains as columns: "organ", "item_order", "text" and "active" (optional)
-#   - sheet "organs" contains as columns: "organ" and it's corresponding abbreviation "kuerzel"
+#    Copyright (c) 2025 René Tardent. contact me at rtardent@mykolab.com
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+#
+#    You should have received a copy of the GNU General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+# 
+# 
+# 
+# 
 
 
 import pandas as pd
@@ -26,7 +40,10 @@ def rebuild_db_from_excel(XLSX_PATH: str, db_path: str):
 
     organs["organ"] = organs["organ"].astype(str).str.strip()
     organs["kuerzel"] = organs["kuerzel"].astype(str).str.strip()
-    organs["bilateral"] = organs["bilateral"].astype(str).str.strip()
+    organs["bilateral"] = (
+        pd.to_numeric(organs["bilateral"].fillna(0), errors="raise")
+        .astype(int)
+    )
 
     if organs["organ"].duplicated().any():
         raise ValueError("Duplicate organ in 'organs' sheet.")
@@ -115,8 +132,8 @@ def load_organe_from_db(db_path: str) -> dict:
 
     return ORGANE
 
-def load_bilateral_flags(conn) -> set[str]:
-    with sqlite3.connect(DB_PATH) as conn:
+def load_bilateral_flags(db_path: str) -> set[str]:
+    with sqlite3.connect(db_path) as conn:
         cur = conn.execute("SELECT organ FROM organs WHERE bilateral = 1")
         return {row[0] for row in cur.fetchall()}
 
